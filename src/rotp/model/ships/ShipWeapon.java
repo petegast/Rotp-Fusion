@@ -112,10 +112,10 @@ public class ShipWeapon extends ShipComponent {
         // PMG - Account for hit chance from source to target.
         float hitPct = 1.0f;
         if (isBeamWeapon()) {
-            hitPct = (5 + source.attackLevel - target.beamDefense()) / 10;
+            hitPct = (5 + source.attackLevel() - target.beamDefense()) / 10;
         }
         if (isMissileWeapon()) {
-            hitPct = (5 + source.attackLevel - target.missileDefense()) / 10;
+            hitPct = (5 + source.attackLevel() - target.missileDefense()) / 10;
         }
         hitPct = max(.05f, min(1.0f, hitPct));
 		

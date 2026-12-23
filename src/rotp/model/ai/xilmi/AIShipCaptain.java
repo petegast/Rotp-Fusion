@@ -1003,7 +1003,7 @@ public class AIShipCaptain implements Base, ShipCaptain {
         List<CombatStack> foes = new ArrayList<>();
         float totalTonageFriends = 0;
         float totalTonageFoes = 0;
-        for (CombatStack st : combat().activeStacks()) {
+        for (CombatStack st : mgr.activeStacks()) {
             if (st.isMonster())
                 foes.add(st);
             else {
@@ -1012,7 +1012,7 @@ public class AIShipCaptain implements Base, ShipCaptain {
                     totalTonageFriends += st.totalHits();
                     friends.add(st);
                 }
-                else if (stack.empire().aggressiveWith(st.empire(), combat().system()))
+                else if (stack.empire().aggressiveWith(st.empire(), mgr.system()))
                     totalTonageFoes += st.totalHits();
                     foes.add(st);
             }

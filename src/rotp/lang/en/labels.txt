@@ -1212,6 +1212,9 @@ PLANETS_TRANSFER_ACCEPT           | Transfer
 PLANETS_COLONY_TRANSFER_TITLE     | Transfer Funds
 PLANETS_COLONY_TRANSFER_DETAIL    | Transfer funds from the empire's treasury to increase this colony's production.
 PLANETS_COLONY_TRANSFER_BUTTON    | Transfer Funds From Treasury
+PLANETS_COLONY_RECLAIM_BUTTON     | Reclaim
+PLANETS_COLONY_DISTRIBUTE_NEEDIEST_BUTTON | Distribute to Neediest
+PLANETS_COLONY_DISTRIBUTE_WATERFALL_BUTTON | Distribute by Waterfall
 PLANETS_LIST_NUM                  |
 PLANETS_LIST_NAME                 | Name
 PLANETS_LIST_POPULATION           | Population
@@ -3062,11 +3065,11 @@ SETTINGS_MOD_RETREAT_ON_ARRIVAL_RETREATING_DESC	| Do the “Retreat on arrival�
 SETTINGS_MOD_DIPLOMATIC_RETREAT_RETREATING		| Diplomatic Retreat: %1
 SETTINGS_MOD_DIPLOMATIC_RETREAT_RETREATING_DESC	| Do the “Diplomatic Retreat” option mark fleets as “Retreated”? Or is it just an automation feature to simplify the player's life?
 SETTINGS_MOD_NO_RETREAT_ENEMY_DESTINATION			| Retreat toward enemy: %1
-SETTINGS_MOD_NO_RETREAT_ENEMY_DESTINATION_DESC		| Can a retreat destination be an enemy colony? Or have an enemy fleet in orbit?
+SETTINGS_MOD_NO_RETREAT_ENEMY_DESTINATION_DESC		| Can a retreat destination be an enemy colony or a system with an enemy fleet in orbit? By default (Allowed), there are no restrictions — fleets may retreat to enemy colonies or systems occupied by enemy ships.
 SETTINGS_MOD_NO_RETREAT_ENEMY_DESTINATION_YES		| Not allowed
-SETTINGS_MOD_NO_RETREAT_ENEMY_DESTINATION_YES_DESC	| Safe destination only.
+SETTINGS_MOD_NO_RETREAT_ENEMY_DESTINATION_YES_DESC	| Safe destination only. Fleets may not retreat to an enemy colony or any system with an enemy fleet in orbit.
 SETTINGS_MOD_NO_RETREAT_ENEMY_DESTINATION_NO		| Allowed
-SETTINGS_MOD_NO_RETREAT_ENEMY_DESTINATION_NO_DESC	| No limitations
+SETTINGS_MOD_NO_RETREAT_ENEMY_DESTINATION_NO_DESC	| No restrictions. Fleets may retreat to enemy colonies or systems occupied by enemy ships (default).
 
 // BR: Second UI panel for MOD game options
 SETTINGS_MOD_TITLE_B                     | Secondary MOD Options
@@ -3488,6 +3491,9 @@ SETTINGS_MOD_TRACK_UFOS_ACROSS_TURNS_HELP  | →SCANNER_2_NAME← or →SCANNER_
 SETTINGS_MOD_TRACK_UFOS_ACROSS_TURNS_DESC  | Have →SCANNER_0_NAME← and →SCANNER_1_NAME← automatically track ship trajectories when ships can be unambiguously identified across successive turns. !!! May gives wrong destinations when stars are aligned !!!
 SETTINGS_MOD_TRACK_UFOS_ACROSS_TURNS       | Track ships across turns: %1
 
+SETTINGS_MOD_FUTURE_TECH_IGNORE_OBSOLETE_HELP | Normally, every offered technology in the regular tiers must be researched before the Future Techs tier unlocks.<br>When enabled, technologies made obsolete by a better known one (e.g. an older ECM Jammer) are ignored for this check.<br>They remain available for research.<br>This rule applies to all empires, including the AI.
+SETTINGS_MOD_FUTURE_TECH_IGNORE_OBSOLETE_DESC | When enabled, obsolete technologies no longer have to be researched to unlock the Future Techs.
+SETTINGS_MOD_FUTURE_TECH_IGNORE_OBSOLETE | Ignore obsolete techs for Future Techs: %1
 SETTINGS_MOD_ALLOW_TECH_STEALING_HELP    | To enable or disable technology theft activities.<br>When disabled, half of the infiltration bonus will be attributed to the research bonus.<br>The infiltration penalty will not impact the research bonus.
 SETTINGS_MOD_ALLOW_TECH_STEALING_DESC    | To enable or disable technology theft activities.<br>When disabled, half of the infiltration bonus will be attributed to the research bonus. (Never negative bonus)
 SETTINGS_MOD_ALLOW_TECH_STEALING         | Tech stealing: %1
@@ -3755,9 +3761,13 @@ SETTINGS_MOD_COLOR_SET_GREY_DESC    | Alternative set of Dark colors.
 SETTINGS_MOD_REAL_NEBULAE_SIZE_DESC  | Use Real Nebulae images with this resolution factor.<br>Real Nebula distribution is non-overlapping.
 SETTINGS_MOD_REAL_NEBULAE_SIZE       | Real Nebula: %1
 SETTINGS_MOD_REAL_NEBULAE_NO         | No
-SETTINGS_MOD_REAL_NEBULAE_SHAPE_HELP | To replace rectangular shape with a better approximation of the nebula shape.<br>This will impact the flight path analysis. Changing this parameter during a game may impact travelling fleets arrival time.
-SETTINGS_MOD_REAL_NEBULAE_SHAPE_DESC | To replace rectangular shape with a better approximation of the nebula shape.
+SETTINGS_MOD_REAL_NEBULAE_SHAPE_HELP | To replace rectangular shape with a better approximation of the nebula shape.<br>This will impact the flight path analysis. Changing this parameter during a game may impact travelling fleets arrival time.<br>"With Border" options draw an outline around each nebula so you can see which flight paths are affected by nebula speed penalties.
+SETTINGS_MOD_REAL_NEBULAE_SHAPE_DESC | Shape used for nebula boundaries, and whether to draw a visible border.
 SETTINGS_MOD_REAL_NEBULAE_SHAPE      | Real Nebula Shape: %1
+SETTINGS_MOD_REAL_NEBULAE_SHAPE_NO          | No
+SETTINGS_MOD_REAL_NEBULAE_SHAPE_YES         | Yes
+SETTINGS_MOD_REAL_NEBULAE_SHAPE_NO_BORDER   | No With Border
+SETTINGS_MOD_REAL_NEBULAE_SHAPE_YES_BORDER  | Yes With Border
 SETTINGS_MOD_REAL_NEBULAE_OPACITY_DESC | Opacity of the new real image based nebulae. 100% = No transparency.
 SETTINGS_MOD_REAL_NEBULAE_OPACITY      | Real Nebula Opacity: %1%
 
@@ -4669,6 +4679,7 @@ TECH_NEXT_TIER_TITLE              | Not Available Yet.
 TECH_FIRST_TIER_DESC              | Spend research points in this category to unlock.
 TECH_NEXT_TIER_DESC               | Learn a technology in previous tier to unlock.
 TECH_FUTURE_TIER_DESC             | Learn all technologies in previous tiers to unlock.
+TECH_FUTURE_TIER_REMAINING        | %1 offered technologies remaining.
 TECH_ALLOCATE_POINTS              | Allocate Research Points
 TECH_EQUALIZE                     | Equalize Allocations
 TECH_RESEARCH_COMPLETED           | Research Completed
@@ -5247,6 +5258,8 @@ RACES_INTEL_KNOWN_TECHNOLOGY      | [alien_race] Known Technology
 RACES_INTEL_KNOWN_TECH_DESC       | Our spies report the [alien_race] have mastered the following technologies. Any technology unknown to us is highlighted.
 RACES_INTEL_UNKNOWN_TECHNOLOGY    | Unknown Technology Report
 RACES_INTEL_UNKNOWN_TECH_DESC     | Our spies report foreign empires have mastered the following technologies unknown to us.
+RACES_INTEL_TECH_LEVEL            | Lvl %1
+RACES_INTEL_AVG_TECH_LEVEL        | (Level %1)
 
 RACES_MILITARY_TITLE              | [alien_race]  Starship Fleet
 RACES_MILITARY_SUBTITLE           | Ships by Hull Size
@@ -5291,6 +5304,7 @@ RACES_STATUS_THE_EMPIRE           | The [alien_empire]
 RACES_STATUS_VS                   | vs.
 RACES_STATUS_KNOWN_EMPIRES        | %1 Known Empires
 RACES_STATUS_HISTORY              | Show [alien_race] History
+RACES_STATUS_EMPIRE_VIEW           | Empire View
 RACES_STATUS_NO_DATA              | No Data
 RACES_STATUS_OLD_DATA             | Old Data
 RACES_STATUS_FLEET_STRENGTH       | Fleet Strength
@@ -5778,6 +5792,22 @@ GOVERNOR_LEGACY_GROWTH_MODE_LABEL    | Develop colonies as quickly as possible
 GOVERNOR_TERRAFORM_EARLY_DESC        | Favor atmosphere and soil enrichment, as well as planet terraforming. <br>Could be used before a council, to boost your vote power.
 GOVERNOR_TERRAFORM_EARLY             | Boost Planet Early: %1%
 GOVERNOR_TERRAFORM_EARLY_LABEL       | Boost Planet Early
+
+GOVERNOR_ECO_SPENDING_ORDER_DESC     | After pollution cleanup, in what order should remaining Ecology BC be spent on habitability upgrades (atmosphere/soil enrichment), planet terraforming (size increase), and population purchase?
+GOVERNOR_ECO_SPENDING_ORDER          | Eco Spending Order: %1
+GOVERNOR_ECO_SPENDING_ORDER_LABEL    | Eco Spending Order
+GOVERNOR_ECO_SPENDING_ORDER_HABITABILITY | Habitability First
+GOVERNOR_ECO_SPENDING_ORDER_TERRAFORM | Terraform First
+GOVERNOR_ECO_SPENDING_ORDER_POP_TERRAFORM | Population, Then Terraform
+GOVERNOR_ECO_SPENDING_ORDER_POP_HABITABILITY | Population, Then Habitability
+GOVERNOR_ECO_SPENDING_ORDER_HABITABILITY_HELP | Habitability (atmosphere/soil enrichment), then Terraforming, then Population purchase
+GOVERNOR_ECO_SPENDING_ORDER_TERRAFORM_HELP | Terraforming, then Habitability (atmosphere/soil enrichment), then Population purchase
+GOVERNOR_ECO_SPENDING_ORDER_POP_TERRAFORM_HELP | Population purchase, then Terraforming, then Habitability (atmosphere/soil enrichment)
+GOVERNOR_ECO_SPENDING_ORDER_POP_HABITABILITY_HELP | Population purchase, then Habitability (atmosphere/soil enrichment), then Terraforming
+GOVERNOR_ECO_SPENDING_ORDER_HABITABILITY_LABEL | Habitability First
+GOVERNOR_ECO_SPENDING_ORDER_TERRAFORM_LABEL | Terraform First
+GOVERNOR_ECO_SPENDING_ORDER_POP_TERRAFORM_LABEL | Population, Then Terraform
+GOVERNOR_ECO_SPENDING_ORDER_POP_HABITABILITY_LABEL | Population, Then Habitability
 
 HEADERS_GOVERNOR_INTELLIGENCE_OPTIONS_DESC | Spying activities related Options.
 HEADERS_GOVERNOR_INTELLIGENCE_OPTIONS      | ~~~ INTELLIGENCE OPTIONS ~~~

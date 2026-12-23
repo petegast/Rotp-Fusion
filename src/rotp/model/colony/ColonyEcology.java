@@ -45,6 +45,34 @@ public class ColonyEcology extends ColonySpendingCategory {
     private int expectedPopGrowth = 0;
     private float floatPopGrowth = 0;
 
+    private static final int STAGE_HABITABILITY = 0; // atmosphere + soil enrichment (Fertile/Gaia)
+    private static final int STAGE_TERRAFORM    = 1; // biosphere/size terraforming
+    private static final int STAGE_POPULATION   = 2; // population purchase
+    private static final float INSUFFICIENT = -1f;
+
+    // Order in which the 3 non-cleanup Ecology stages compete for BC this turn.
+    // Waste cleanup always happens first and is not part of this ordering.
+    private int[] spendingOrder() {
+        switch (govOptions().ecoSpendingOrder()) {
+            case "Terraform":
+                return new int[] { STAGE_TERRAFORM, STAGE_HABITABILITY, STAGE_POPULATION };
+            case "PopulationThenTerraform":
+                return new int[] { STAGE_POPULATION, STAGE_TERRAFORM, STAGE_HABITABILITY };
+            case "PopulationThenHabitability":
+                return new int[] { STAGE_POPULATION, STAGE_HABITABILITY, STAGE_TERRAFORM };
+            case "Habitability":
+            default:
+                return new int[] { STAGE_HABITABILITY, STAGE_TERRAFORM, STAGE_POPULATION };
+        }
+    }
+    // Holds the outcome of a read-only (non-mutating) cost check for upcomingResult():
+    // bc is the remaining budget, stopText is non-null when there wasn't enough to proceed.
+    private static final class BCResult {
+        final float bc;
+        final String stopText;
+        BCResult(float bc)                  { this.bc = bc; this.stopText = null; }
+        BCResult(float bc, String stopText) { this.bc = bc; this.stopText = stopText; }
+    }
     public boolean atmosphereCompletedThisTurn()        { return atmosphereCompleted; }
     public boolean soilEnrichCompletedThisTurn()        { return soilEnrichCompleted; }
     public boolean terraformCompletedThisTurn()         { return terraformCompleted; }
@@ -185,62 +213,14 @@ public class ColonyEcology extends ColonySpendingCategory {
         wasteCleaned = wasteWillClean(newBC);
         newBC -= (wasteCleaned / tree.wasteElimination());
 
-        // try to convert hostile atmosphere
-        atmosphereCompleted = false;
-        if (p.canTerraformAtmosphere(emp))  { 
-            float hostileCost = min((atmosphereTerraformCost() - hostileBC), newBC);
-            hostileCost = max(hostileCost,0);
-            hostileBC += hostileCost;
-            newBC -= hostileCost;
-            atmosphereCompleted = hostileBC >= atmosphereTerraformCost();
-            if (atmosphereCompleted) {
-                hostileBC = 0;
-                p.terraformAtmosphere();
+        // spend remaining BC on habitability, terraforming and population, in the
+        // order chosen by govOptions().ecoSpendingOrder()
+        for (int stage : spendingOrder()) {
+            switch (stage) {
+                case STAGE_HABITABILITY: newBC = spendOnHabitability(newBC, p, emp, tree); break;
+                case STAGE_TERRAFORM:    newBC = spendOnTerraform(newBC, c, p, tree);      break;
+                default:                 newBC = spendOnPopulation(newBC, c, p, tree);     break;
             }
-        }
-
-        // PMG - Here is a place to change SOIL enrichment to after terraforming.
-        //if not Hostile & civ has SoilEnrichment that will improvement this environment,
-        // then try to pay for soil enrichment...
-        soilEnrichCompleted = false;
-        if (!p.isEnvironmentHostile() && tree.enrichSoil() && (tree.topSoilEnrichmentTech().environment > p.environment()))  {
-            float enrichCost = min(newBC,enrichSoilCost() - soilEnrichBC);
-            enrichCost = max(enrichCost,0);
-            soilEnrichBC += enrichCost;
-            newBC -= enrichCost;
-            while (soilEnrichBC >= SOIL_UPGRADE_BC) {
-                soilEnrichBC -= SOIL_UPGRADE_BC;
-                p.enrichSoil();
-            }
-            soilEnrichCompleted = p.environment() >= tree.topSoilEnrichmentTech().environment;
-        }
-
-        // try to terraform planet to maxSize
-        float terraformCost = terraformCost();
-        newBiosphereIncrease = 0;
-
-        terraformCompleted = false;
-        if ((newBC > 0) && (terraformCost > 0)) {
-            terraformCost = min(newBC, terraformCost);
-            newBiosphereIncrease = terraformCost / tree.topTerraformingTech().costPerMillion;
-            newBC -= terraformCost;
-            p.terraformBiosphere(newBiosphereIncrease);
-            terraformCompleted = (newBiosphereIncrease > 0) && (p.currentSize() >= c.maxSize());
-        }
-
-        // try to buy new population
-        populationGrowthCompleted = false;
-        newPurchasedPopulation = 0;
-        if (newBC > 0) {
-            newPurchasedPopulation = newBC / tree.populationCost();
-            switch (options().selectedPopGrowthFactor()) {
-                // This makes purchasing pop harder on hostile worlds and easier on Fertile / Gaia.
-                case "Environmental":
-                    newPurchasedPopulation *= p.growthAdj();
-            }
-            newPurchasedPopulation = min(newPurchasedPopulation,(p.currentSize() - c.population() + c.inTransport() - newGrownPopulation));
-            newPurchasedPopulation = max(newPurchasedPopulation,0);
-            newBC -= (newPurchasedPopulation* tree.populationCost());
         }
 
         // Put the remaining newBC into the unallocated bucket, which will get sent back to the empire reserve.
@@ -262,6 +242,69 @@ public class ColonyEcology extends ColonySpendingCategory {
             float adjustedBC = (newBC - unadjustedBC) * planetAdj;
             unallocatedBC += (unadjustedBC + adjustedBC);
         }
+    }
+    // try to convert hostile atmosphere, then enrich soil (Normal -> Fertile -> Gaia)
+    private float spendOnHabitability(float newBC, Planet p, Empire emp, TechTree tree) {
+        atmosphereCompleted = false;
+        if (p.canTerraformAtmosphere(emp))  {
+            float hostileCost = min((atmosphereTerraformCost() - hostileBC), newBC);
+            hostileCost = max(hostileCost,0);
+            hostileBC += hostileCost;
+            newBC -= hostileCost;
+            atmosphereCompleted = hostileBC >= atmosphereTerraformCost();
+            if (atmosphereCompleted) {
+                hostileBC = 0;
+                p.terraformAtmosphere();
+            }
+        }
+
+        // if not Hostile & civ has SoilEnrichment that will improvement this environment,
+        // then try to pay for soil enrichment...
+        soilEnrichCompleted = false;
+        if (!p.isEnvironmentHostile() && tree.enrichSoil() && (tree.topSoilEnrichmentTech().environment > p.environment()))  {
+            float enrichCost = min(newBC,enrichSoilCost() - soilEnrichBC);
+            enrichCost = max(enrichCost,0);
+            soilEnrichBC += enrichCost;
+            newBC -= enrichCost;
+            while (soilEnrichBC >= SOIL_UPGRADE_BC) {
+                soilEnrichBC -= SOIL_UPGRADE_BC;
+                p.enrichSoil();
+            }
+            soilEnrichCompleted = p.environment() >= tree.topSoilEnrichmentTech().environment;
+        }
+        return newBC;
+    }
+    // try to terraform planet to maxSize
+    private float spendOnTerraform(float newBC, Colony c, Planet p, TechTree tree) {
+        float terraformCost = terraformCost();
+        newBiosphereIncrease = 0;
+
+        terraformCompleted = false;
+        if ((newBC > 0) && (terraformCost > 0)) {
+            terraformCost = min(newBC, terraformCost);
+            newBiosphereIncrease = terraformCost / tree.topTerraformingTech().costPerMillion;
+            newBC -= terraformCost;
+            p.terraformBiosphere(newBiosphereIncrease);
+            terraformCompleted = (newBiosphereIncrease > 0) && (p.currentSize() >= c.maxSize());
+        }
+        return newBC;
+    }
+    // try to buy new population
+    private float spendOnPopulation(float newBC, Colony c, Planet p, TechTree tree) {
+        populationGrowthCompleted = false;
+        newPurchasedPopulation = 0;
+        if (newBC > 0) {
+            newPurchasedPopulation = newBC / tree.populationCost();
+            switch (options().selectedPopGrowthFactor()) {
+                // This makes purchasing pop harder on hostile worlds and easier on Fertile / Gaia.
+                case "Environmental":
+                    newPurchasedPopulation *= p.growthAdj();
+            }
+            newPurchasedPopulation = min(newPurchasedPopulation,(p.currentSize() - c.population() + c.inTransport() - newGrownPopulation));
+            newPurchasedPopulation = max(newPurchasedPopulation,0);
+            newBC -= (newPurchasedPopulation* tree.populationCost());
+        }
+        return newBC;
     }
     @Override
     public void assessTurn() {
@@ -359,56 +402,21 @@ public class ColonyEcology extends ColonySpendingCategory {
 			return text(cleanupText);
 
         newBC -= cost;
-        // check for atmospheric terraforming
+
         Empire emp = c.empire();
         Planet p = c.planet();
-        boolean canTerraformAtmosphere = p.canTerraformAtmosphere(emp);
-        if (canTerraformAtmosphere) {
-            cost = atmosphereTerraformCost() - hostileBC;
-            if (newBC < cost)
-                return text(atmosphereText);
-            newBC -= cost;
-        }
-
-        // check for soil enrichment
         TechTree tr = emp.tech();
-        if ((! p.isEnvironmentHostile()) || canTerraformAtmosphere) {
-            if (tr.enrichSoil()) {
-                int envUpgrade = tr.topSoilEnrichmentTech().environment - p.environment();
-                if (envUpgrade > 0) {
-                    cost = ((tr.topSoilEnrichmentTech().environment - p.environment()) * SOIL_UPGRADE_BC) - soilEnrichBC;
-                    if (newBC < cost)
-                        return text(enrichSoilText);
-                    newBC -= cost;
-                }
+
+        for (int stage : spendingOrder()) {
+            BCResult r;
+            switch (stage) {
+                case STAGE_HABITABILITY: r = checkHabitabilityCost(newBC, emp, p, tr); break;
+                case STAGE_TERRAFORM:    r = checkTerraformCost(newBC, c, p, tr); break;
+                default:                 r = checkPopulationCost(newBC, tr, currentPop, workingPop, expGrowth); break;
             }
-        }
-
-        // check for terraforming
-        float maxPopSize = c.maxSize();
-        float roomToGrow = maxPopSize - p.currentSize();
-        if (roomToGrow > 0) {
-            cost = roomToGrow * tr.topTerraformingTech().costPerMillion;
-            if (newBC < cost) 
-                 return text(terraformText);
-            newBC -= cost;
-        }
-
-        // check for purchasing new pop
-        float newPopPurchaseable = getNewPopPurchasableShortTerm();
-        if (newPopPurchaseable > 0) {
-            float newPopCost = tr.populationCost();
-            cost = newPopPurchaseable * newPopCost;
-            float pop = workingPop + expGrowth + min(newPopPurchaseable, newBC/newPopCost);
-            floatPopGrowth = pop - currentPop;
-            expectedPopGrowth = (int) pop - (int) currentPop;
-            if (newBC < cost)
-                return text(growthText);
-            newBC -= cost;
-        }
-        else {
-        	floatPopGrowth = maxPopSize - currentPop;
-        	expectedPopGrowth = (int) maxPopSize - (int) currentPop;
+            if (r.stopText != null)
+                return r.stopText;
+            newBC = r.bc;
         }
 
 		if (allocation() == cleanupAllocationNeeded())
@@ -419,6 +427,59 @@ public class ColonyEcology extends ColonySpendingCategory {
             return text(growthText);
         else
             return overflowText();
+    }
+    // read-only cost check: atmosphere then soil enrichment (Fertile/Gaia)
+    private BCResult checkHabitabilityCost(float newBC, Empire emp, Planet p, TechTree tr) {
+        boolean canTerraformAtmosphere = p.canTerraformAtmosphere(emp);
+        if (canTerraformAtmosphere) {
+            float cost = atmosphereTerraformCost() - hostileBC;
+            if (newBC < cost)
+                return new BCResult(newBC, text(atmosphereText));
+            newBC -= cost;
+        }
+        if ((! p.isEnvironmentHostile()) || canTerraformAtmosphere) {
+            if (tr.enrichSoil()) {
+                int envUpgrade = tr.topSoilEnrichmentTech().environment - p.environment();
+                if (envUpgrade > 0) {
+                    float cost = (envUpgrade * SOIL_UPGRADE_BC) - soilEnrichBC;
+                    if (newBC < cost)
+                        return new BCResult(newBC, text(enrichSoilText));
+                    newBC -= cost;
+                }
+            }
+        }
+        return new BCResult(newBC);
+    }
+    // read-only cost check: size terraforming to maxSize
+    private BCResult checkTerraformCost(float newBC, Colony c, Planet p, TechTree tr) {
+        float roomToGrow = c.maxSize() - p.currentSize();
+        if (roomToGrow > 0) {
+            float cost = roomToGrow * tr.topTerraformingTech().costPerMillion;
+            if (newBC < cost)
+                return new BCResult(newBC, text(terraformText));
+            newBC -= cost;
+        }
+        return new BCResult(newBC);
+    }
+    // read-only cost check: purchasing new population; also refines the pop-growth preview
+    private BCResult checkPopulationCost(float newBC, TechTree tr, float currentPop, float workingPop, float expGrowth) {
+        float newPopPurchaseable = getNewPopPurchasableShortTerm();
+        if (newPopPurchaseable > 0) {
+            float newPopCost = tr.populationCost();
+            float cost = newPopPurchaseable * newPopCost;
+            float pop = workingPop + expGrowth + min(newPopPurchaseable, newBC/newPopCost);
+            floatPopGrowth = pop - currentPop;
+            expectedPopGrowth = (int) pop - (int) currentPop;
+            if (newBC < cost)
+                return new BCResult(newBC, text(growthText));
+            newBC -= cost;
+        }
+        else {
+            float maxPopSize = colony().maxSize();
+            floatPopGrowth = maxPopSize - currentPop;
+            expectedPopGrowth = (int) maxPopSize - (int) currentPop;
+        }
+        return new BCResult(newBC);
     }
     @Override public float[] excessSpending() {
         Colony c = colony();
@@ -436,17 +497,31 @@ public class ColonyEcology extends ColonySpendingCategory {
 
         Planet p = c.planet();
         Empire emp = c.empire();
+        TechTree tr = emp.tech();
+
+        for (int stage : spendingOrder()) {
+            switch (stage) {
+                case STAGE_HABITABILITY: totalBC = deductHabitabilityCost(totalBC, emp, p, tr); break;
+                case STAGE_TERRAFORM:    totalBC = deductTerraformCost(totalBC, c, p, tr); break;
+                default:                 totalBC = deductPopulationCost(totalBC, p, tr); break;
+            }
+            if (totalBC == INSUFFICIENT)
+                return new float[] {0, 0};
+        }
+
+        float reserveBC  = max(0,totalBC);
+        // Eco BC always goes to research so both arguements are the same.
+        return new float[] {reserveBC, reserveBC};
+    }
+    // deduct cost for atmospheric terraforming, then soil enrichment (Fertile/Gaia); INSUFFICIENT if unaffordable
+    private float deductHabitabilityCost(float totalBC, Empire emp, Planet p, TechTree tr) {
         boolean canTerraformAtmosphere = p.canTerraformAtmosphere(emp);
-        // deduct cost for atmospheric terraforming
         if (canTerraformAtmosphere) {
             float atmoCost = atmosphereTerraformCost() - hostileBC;
             if (totalBC <= atmoCost)
-                return new float[] {0, 0};
+                return INSUFFICIENT;
             totalBC -= atmoCost;
         }
-
-        // deduct cost for soil enrichment
-        TechTree tr = emp.tech();
         if (!emp.ignoresPlanetEnvironment()) {
             if ((! p.isEnvironmentHostile()) || canTerraformAtmosphere) {
                 if (tr.enrichSoil()) {
@@ -454,24 +529,27 @@ public class ColonyEcology extends ColonySpendingCategory {
                     if (envUpgrade > 0) {
                         float enrichCost = (envUpgrade * SOIL_UPGRADE_BC) - soilEnrichBC;
                         if (totalBC < enrichCost)
-                            return new float[] {0, 0};
+                            return INSUFFICIENT;
                         totalBC -= enrichCost;
                     }
                 }
             }
         }
-
-        // deduct cost for size terraforming
-        float maxPopSize = c.maxSize();
-        float roomToGrow = maxPopSize - p.currentSize();
+        return totalBC;
+    }
+    // deduct cost for size terraforming; INSUFFICIENT if unaffordable
+    private float deductTerraformCost(float totalBC, Colony c, Planet p, TechTree tr) {
+        float roomToGrow = c.maxSize() - p.currentSize();
         if (roomToGrow > 0) {
             float tformCost = roomToGrow * tr.topTerraformingTech().costPerMillion;
-            if (totalBC < tformCost) 
-                return new float[] {0, 0};
+            if (totalBC < tformCost)
+                return INSUFFICIENT;
             totalBC -= tformCost;
         }
-
-        // deduct cost for purchasing new pop
+        return totalBC;
+    }
+    // deduct cost for purchasing new pop; INSUFFICIENT if unaffordable
+    private float deductPopulationCost(float totalBC, Planet p, TechTree tr) {
         float newPopPurchaseable = getNewPopPurchasableShortTerm();
         if (newPopPurchaseable > 0) {
             float growthCost = newPopPurchaseable * tr.populationCost();
@@ -480,15 +558,11 @@ public class ColonyEcology extends ColonySpendingCategory {
                 case "Environmental":
                     growthCost /= p.growthAdj();
             }
-
             if (totalBC < growthCost)
-                return new float[] {0, 0};
+                return INSUFFICIENT;
             totalBC -= growthCost;
-        } 
-
-        float reserveBC  = max(0,totalBC);
-        // Eco BC always goes to research so both arguements are the same.
-        return new float[] {reserveBC, reserveBC};
+        }
+        return totalBC;
     }
 
     // get how many pops purchasable

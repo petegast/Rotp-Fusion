@@ -24,7 +24,7 @@ import rotp.model.galaxy.StarSystem;
 import rotp.model.ships.ShipWeaponMissileType;
 
 public final class CombatStackSpaceCrystal extends CombatStackMonster {
-    private static final int MAX_WEAPON_DAMAGE = 1000;
+    private static final int MAX_WEAPON_DAMAGE = 500;
     private boolean weaponUsed = false;
 	private SpaceMonster monster;
 	private float monsterLevel;
@@ -36,7 +36,7 @@ public final class CombatStackSpaceCrystal extends CombatStackMonster {
         else
         	monsterLevel = level;
         num = 1;
-        maxStackHits(7000 * monsterLevel);
+        maxStackHits(3500 * monsterLevel);
         hits(maxStackHits());
         streamProjectorHits(0); // BR:
         canTeleport = true;

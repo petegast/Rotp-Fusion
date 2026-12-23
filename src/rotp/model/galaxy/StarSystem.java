@@ -466,6 +466,17 @@ public class StarSystem implements Base, Sprite, IMappedObject, Serializable {
         }
         return false;
     }
+    boolean pactPartnerShipsInOrbit(Empire emp) {
+        List<ShipFleet> fleets = orbitingFleets();
+        for (ShipFleet fleet: fleets) {
+            if (fleet != null) {
+                Empire flEmp = fleet.empire();
+                if (flEmp != emp && emp.pactWith(flEmp.id))
+                    return true;
+            }
+        }
+        return false;
+    }
 	boolean nonAlliedAlienShipsInOrbit(Empire emp)	{
         List<ShipFleet> fleets = orbitingFleets();
         for (ShipFleet fleet: fleets) {
@@ -694,7 +705,7 @@ public class StarSystem implements Base, Sprite, IMappedObject, Serializable {
         if (!map.displays(this))
             return;
 
-        Empire pl = player();
+        Empire pl = map.parent().viewpointEmpire();
         //int s7 = BasePanel.s7;
 
         displayed = true;
@@ -888,7 +899,7 @@ public class StarSystem implements Base, Sprite, IMappedObject, Serializable {
     public boolean isSelectableAt(GalaxyMapPanel map, int mapX, int mapY) {
         if (!displayed)
             return false;
-        if (player().hiddenSystem(this))
+        if (map.parent().viewpointEmpire().hiddenSystem(this))
         	return false;
         if (nameBox().contains(mapX, mapY)) 
             return true;

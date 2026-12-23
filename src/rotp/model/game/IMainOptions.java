@@ -463,7 +463,14 @@ public interface IMainOptions extends IDebugOptions, ICombatOptions {
 	default int selectedRealNebulaSize()	{ return realNebulaSize.get(); }
 	default boolean selectedRealNebula()	{ return realNebulaSize.get() != 0; }
 
-	ParamBoolean realNebulaShape	= new ParamBoolean(MOD_UI, "REAL_NEBULAE_SHAPE", true).isCfgFile(false);
+	ParamList realNebulaShape = new ParamList(MOD_UI, "REAL_NEBULAE_SHAPE", "YES")
+			.isCfgFile(false)
+			.put("NO",              MOD_UI + "REAL_NEBULAE_SHAPE_NO")
+			.put("YES",             MOD_UI + "REAL_NEBULAE_SHAPE_YES")
+			.put("NO_BORDER",       MOD_UI + "REAL_NEBULAE_SHAPE_NO_BORDER")
+			.put("YES_BORDER",      MOD_UI + "REAL_NEBULAE_SHAPE_YES_BORDER");
+	default boolean selectedRealNebulaShape()	{ return realNebulaShape.get().startsWith("YES"); }
+	default boolean showNebulaBorder()			{ String v = realNebulaShape.get(); return v.equals("NO_BORDER") || v.equals("YES_BORDER"); }
 
 	ParamInteger realNebulaeOpacity	= new ParamInteger(MOD_UI, "REAL_NEBULAE_OPACITY", 60)
 			.setLimits(10, 100)

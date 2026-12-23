@@ -661,8 +661,8 @@ public class GalaxyMapPanel extends BasePanel implements IMapOptions, ActionList
         int r1 = scale(0.8f);
 
         Galaxy gal = galaxy();
-        Empire pl = player();
-         
+        Empire pl = parent.viewpointEmpire();
+
         for (int id=0; id < pl.sv.count(); id++) {
             StarSystem sys = gal.system(id);
             Empire emp = debugShowAll? sys.empire() : parent.knownEmpire(id, pl);
@@ -727,8 +727,17 @@ public class GalaxyMapPanel extends BasePanel implements IMapOptions, ActionList
         Color normalBackground = emp.empireRangeColor();
         boolean isPlayer = emp.isPlayer();
 
+        // If either cached area was invalidated (e.g. by a scale change), it will be
+        // rebuilt below using the current (already correct) center/scale. Any pending
+        // pan offset predates that rebuild and must not also be applied as a translation,
+        // or the freshly-built area gets shifted a second time.
+        if ((scoutRangeArea == null) || (shipRangeArea == null)) {
+            areaOffsetX = 0;
+            areaOffsetY = 0;
+        }
+
         // draw extended range
-        List<StarSystem> systems = pl.systemsForCivNoSpy(emp.id);
+        List<StarSystem> systems = emp.systemsForCivNoSpy(emp.id);
         List<StarSystem> alliedSystems = new ArrayList<>();
         // only show range for allied systems when player is selected
         if (isPlayer) {

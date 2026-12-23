@@ -192,7 +192,7 @@ public class ShipFleet extends FleetBase implements ScaledInteger {
 				(launchTime() == galaxy().currentTime() || launchTime() == NOT_LAUNCHED); 
 	}
 	public boolean hasDestination()			{ return destSysId() != StarSystem.NULL_ID; }
-	public List<StarSystem> allowedRetreatSystems()	{ return empire().allowedRetreatSystems(system()); }
+	public List<StarSystem> allowedRetreatSystems()	{ return empire().allowedRetreatSystems(system(), range()); }
 	@Override public boolean visibleTo(int empireId)	{
 		if (empireId == empId())
             return true;
@@ -416,14 +416,17 @@ public class ShipFleet extends FleetBase implements ScaledInteger {
             return false;
     }
     void checkColonize() {
-        if ((system() != null) && isOrbiting())
-        	if (options().isColdWarMode()) {
-        		boolean dangerFleets = system().nonAlliedAlienShipsInOrbit(empire());
-        		if (!dangerFleets)
-        			empire().ai().checkColonize(system(), this);
-        	}
-        	else
-        		empire().ai().checkColonize(system(), this);
+        if ((system() != null) && isOrbiting()) {
+            if (system().pactPartnerShipsInOrbit(empire()))
+                return;
+            if (options().isColdWarMode()) {
+                boolean dangerFleets = system().nonAlliedAlienShipsInOrbit(empire());
+                if (!dangerFleets)
+                    empire().ai().checkColonize(system(), this);
+            }
+            else
+                empire().ai().checkColonize(system(), this);
+        }
     }
     public boolean canColonizeSystem(StarSystem sys) {
         if ((sys == null) || sys.planet().type().isAsteroids())
@@ -566,7 +569,7 @@ public class ShipFleet extends FleetBase implements ScaledInteger {
 			if (-id == lastDestIdTest)
 				return false;
 		}
-		if (empire().allowedToRetreatTo(system(), galaxy().system(id))) {
+		if (empire().allowedToRetreatTo(system(), galaxy().system(id), range())) {
 			lastDestIdTest = id;
 			return true;
 		}

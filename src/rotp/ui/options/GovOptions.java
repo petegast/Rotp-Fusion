@@ -29,7 +29,7 @@ final class GovOptions extends AbstractOptionsSubUI {
 				missileBasesMin, shieldAlones,
 				autoSpend, reserveForSlow, reserveFromRich,
 				shipBuilding, followColonyRequests,
-				maxGrowthMode, terraformEarly
+				maxGrowthMode, terraformEarly, ecoSpendingOrder
 				)));
 		map.add(new SafeListParam(Arrays.asList(				
 				new ParamTitle(HEAD_ID + "INTELLIGENCE_OPTIONS"),

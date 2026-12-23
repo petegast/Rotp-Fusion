@@ -2055,7 +2055,10 @@ public class PlanetsUI extends BasePanel implements SystemViewer {
     private class ColonyTransferFunds extends BasePanel implements MouseListener, MouseMotionListener {
         private static final long serialVersionUID = 1L;
         private SystemPanel parent;
-        private final Rectangle transferBox = new Rectangle();
+        private final Rectangle transferBox  = new Rectangle();
+        private final Rectangle reclaimBox   = new Rectangle();
+        private final Rectangle needyBox     = new Rectangle();
+        private final Rectangle waterfallBox = new Rectangle();
         private Shape hoverBox;
 
         private final Color textColor = newColor(204,204,204);
@@ -2094,44 +2097,50 @@ public class PlanetsUI extends BasePanel implements SystemViewer {
                 y0 += s16;
                 drawString(g,line, x0, y0);
             }
+
             int buttonH = s30;
-            drawTransferButton(g, s5, h-buttonH-s5, w-s10, buttonH);
+            int gap     = s4;
+            int fullW   = w - s10;
+            // top row: Transfer and Reclaim side by side
+            int halfW = (fullW - gap) / 2;
+            drawButton(g, transferBox,  text("PLANETS_COLONY_TRANSFER_BUTTON"),            s5,              h - buttonH*2 - gap - s5, halfW,              buttonH);
+            drawButton(g, reclaimBox,   text("PLANETS_COLONY_RECLAIM_BUTTON"),             s5 + halfW + gap, h - buttonH*2 - gap - s5, fullW - halfW - gap, buttonH);
+            // bottom row: two distribute buttons side by side
+            int thirdW = (fullW - gap) / 2;
+            drawButton(g, needyBox,     text("PLANETS_COLONY_DISTRIBUTE_NEEDIEST_BUTTON"), s5,               h - buttonH - s5,         thirdW,              buttonH);
+            drawButton(g, waterfallBox, text("PLANETS_COLONY_DISTRIBUTE_WATERFALL_BUTTON"),s5 + thirdW + gap, h - buttonH - s5,         fullW - thirdW - gap, buttonH);
         }
-        private void drawTransferButton(Graphics2D g, int x, int y, int w, int h) {
-            transferBox.setBounds(x,y,w,h);
-            g.setColor(Color.blue);
+        private void drawButton(Graphics2D g, Rectangle box, String lbl, int x, int y, int w, int h) {
+            box.setBounds(x, y, w, h);
 
             Stroke prev = g.getStroke();
             g.setStroke(stroke3);
             g.setColor(Color.black);
-            g.drawRect(x+s2,y+s2,w,h);
+            g.drawRect(x+s2, y+s2, w, h);
             g.setStroke(prev);
 
             g.setColor(unselectedC);
-            g.fillRect(x,y,w,h);
+            g.fillRect(x, y, w, h);
 
             Color c0 = palette.white;
-            if ((hoverBox == transferBox)
-            && isButtonEnabled())
+            if (hoverBox == box && isButtonEnabled())
                 c0 = Color.yellow;
 
-
-            String lbl = text("PLANETS_COLONY_TRANSFER_BUTTON");
-            int fontSize = scaledFont(g, lbl, w-s10, 20, 14);
+            int fontSize = scaledFont(g, lbl, w-s10, 20, 11);
             g.setFont(narrowFont(fontSize));
             int sw = g.getFontMetrics().stringWidth(lbl);
-            int x0 = x+((w-sw)/2);
-            int y0 = y+h-s8;
+            int x0 = x + ((w - sw) / 2);
+            int y0 = y + h - s8;
             drawShadowedString(g, lbl, 2, x0, y0, MainUI.shadeBorderC(), c0);
 
             prev = g.getStroke();
             g.setStroke(stroke2);
             g.setColor(c0);
-            g.drawRect(x,y,w,h);
+            g.drawRect(x, y, w, h);
             g.setStroke(prev);
         }
         public boolean isButtonEnabled() { return (int)player().totalReserve() > 0; }
-        private void buttonClicked() {
+        private void transferClicked() {
             if (isButtonEnabled() && !selectedSystems().isEmpty()) {
                 softClick();
                 transferReservePane.targetSystems(selectedSystems());
@@ -2139,6 +2148,149 @@ public class PlanetsUI extends BasePanel implements SystemViewer {
             }
             else
                 misClick();
+        }
+        // Return allocated (but not yet spent) reserve income from selected colonies back to the treasury.
+        private void reclaimClicked() {
+            Empire pl = player();
+            boolean anyReclaimed = false;
+            for (StarSystem sys : selectedSystems()) {
+                Colony col = sys.colony();
+                if (col == null) continue;
+                float income = col.reserveIncome();
+                if (income <= 0) continue;
+                col.adjustReserveIncome(-income);
+                pl.addToTreasury(income);
+                col.governIfNeeded();
+                anyReclaimed = true;
+            }
+            if (anyReclaimed) softClick(); else misClick();
+            PlanetsUI.this.repaint();
+        }
+        // Distribute reserve to colonies in order of lowest capacity first,
+        // filling each to its maximum before moving to the next.
+        private void distributeNeediest() {
+            if (!isButtonEnabled()) { misClick(); return; }
+            Empire pl = player();
+            List<StarSystem> systems = allSystems();
+
+            // sort ascending by maxReserveNeeded (most needy = smallest production = least reserve absorb capacity...
+            // actually "neediest" = least current production, so sort by production() ascending)
+            List<Colony> colonies = new java.util.ArrayList<>();
+            for (StarSystem sys : systems) {
+                Colony col = sys.colony();
+                if (col != null && col.maxReserveNeeded() > 0)
+                    colonies.add(col);
+            }
+            // sort most-needy first: lowest current production as fraction of planet's maximum
+            colonies.sort((a, b) -> Float.compare(a.currentProductionCapacity(),
+                                                   b.currentProductionCapacity()));
+
+            boolean anyAllocated = false;
+            for (Colony col : colonies) {
+                if (pl.totalReserve() <= 0) break;
+                int needed = (int) col.maxReserveNeeded();
+                if (needed <= 0) continue;
+                int amount = (int) Math.min(needed, pl.totalReserve());
+                pl.allocateReserve(col, amount);
+                col.governIfNeeded();
+                anyAllocated = true;
+            }
+            if (anyAllocated) softClick(); else misClick();
+            PlanetsUI.this.repaint();
+        }
+        // Waterfall: repeatedly bring the lowest-production colony up to match
+        // the next tier, distributing reserve until exhausted.
+        //
+        // All production and capacity values are truncated to int at the start so
+        // that tier-boundary arithmetic (nextProd - minProd) is always a whole
+        // number >= 1. Using floats here caused an infinite loop: fractional
+        // boundaries like 0.3 truncate to 0 BC given, leaving reserve unchanged.
+        private void distributeWaterfall() {
+            if (!isButtonEnabled()) { misClick(); return; }
+            Empire pl = player();
+            List<StarSystem> systems = allSystems();
+
+            List<Colony> colonies = new java.util.ArrayList<>();
+            for (StarSystem sys : systems) {
+                Colony col = sys.colony();
+                if (col != null)
+                    colonies.add(col);
+            }
+
+            int reserve = (int) pl.totalReserve();
+            int n = colonies.size();
+            int[] prod  = new int[n]; // base production (truncated to int)
+            int[] cap   = new int[n]; // remaining reserve capacity this colony can absorb
+            int[] alloc = new int[n];
+            for (int i = 0; i < n; i++) {
+                prod[i] = (int) colonies.get(i).production();
+                cap[i]  = (int) colonies.get(i).maxReserveNeeded();
+            }
+
+            while (reserve > 0) {
+                // find the minimum effective production among colonies that can still absorb reserve
+                int minProd = Integer.MAX_VALUE;
+                for (int i = 0; i < n; i++) {
+                    if (cap[i] > 0)
+                        minProd = Math.min(minProd, prod[i] + alloc[i]);
+                }
+                if (minProd == Integer.MAX_VALUE) break; // all colonies maxed out
+
+                // find the next-higher effective production level to fill up to
+                int nextProd = Integer.MAX_VALUE;
+                for (int i = 0; i < n; i++) {
+                    int effective = prod[i] + alloc[i];
+                    if (effective > minProd)
+                        nextProd = Math.min(nextProd, effective);
+                }
+
+                // collect all non-maxed colonies sitting at the minimum
+                List<Integer> tier = new java.util.ArrayList<>();
+                for (int i = 0; i < n; i++) {
+                    if (cap[i] > 0 && prod[i] + alloc[i] == minProd)
+                        tier.add(i);
+                }
+
+                // BC needed per colony to reach nextProd (use all reserve if this is the top tier)
+                int fillPerColony = (nextProd == Integer.MAX_VALUE) ? reserve : (nextProd - minProd);
+                int totalNeeded   = fillPerColony * tier.size();
+
+                if (totalNeeded <= reserve) {
+                    // enough reserve to bring the whole tier up to nextProd
+                    for (int i : tier) {
+                        int give = Math.min(fillPerColony, cap[i]);
+                        alloc[i] += give;
+                        cap[i]   -= give;
+                        reserve  -= give;
+                    }
+                } else {
+                    // Not enough to fill the whole tier to nextProd — distribute evenly.
+                    // Some colonies may hit their cap and absorb less than their share;
+                    // don't break here: let the outer loop continue so the leftover BCs
+                    // are redistributed among the remaining non-maxed colonies.
+                    int perColony = reserve / tier.size();
+                    int remainder = reserve % tier.size();
+                    for (int i : tier) {
+                        int give = Math.min(perColony + (remainder > 0 ? 1 : 0), cap[i]);
+                        if (remainder > 0) remainder--;
+                        alloc[i] += give;
+                        cap[i]   -= give;
+                        reserve  -= give;
+                    }
+                }
+            }
+
+            boolean anyAllocated = false;
+            for (int i = 0; i < n; i++) {
+                if (alloc[i] > 0) {
+                    Colony col = colonies.get(i);
+                    pl.allocateReserve(col, alloc[i]);
+                    col.governIfNeeded();
+                    anyAllocated = true;
+                }
+            }
+            if (anyAllocated) softClick(); else misClick();
+            PlanetsUI.this.repaint();
         }
         @Override
         public void mouseClicked(MouseEvent arg0) { }
@@ -2159,10 +2311,15 @@ public class PlanetsUI extends BasePanel implements SystemViewer {
                 return;
             int x = e.getX();
             int y = e.getY();
-
-            if (transferBox.contains(x,y)){
-                buttonClicked();
+            if (transferBox.contains(x, y)) {
+                transferClicked();
                 parent.repaint();
+            } else if (reclaimBox.contains(x, y)) {
+                reclaimClicked();
+            } else if (needyBox.contains(x, y)) {
+                distributeNeediest();
+            } else if (waterfallBox.contains(x, y)) {
+                distributeWaterfall();
             }
         }
         @Override
@@ -2174,8 +2331,14 @@ public class PlanetsUI extends BasePanel implements SystemViewer {
             Shape prevHover = hoverBox;
 
             hoverBox = null;
-            if (transferBox.contains(x,y))
+            if (transferBox.contains(x, y))
                 hoverBox = transferBox;
+            else if (reclaimBox.contains(x, y))
+                hoverBox = reclaimBox;
+            else if (needyBox.contains(x, y))
+                hoverBox = needyBox;
+            else if (waterfallBox.contains(x, y))
+                hoverBox = waterfallBox;
 
             if (prevHover != hoverBox)
                 repaint();
