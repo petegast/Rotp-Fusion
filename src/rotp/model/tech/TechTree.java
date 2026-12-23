@@ -330,6 +330,7 @@ public final class TechTree implements Base, Serializable {
         
         // this method can be called internally when a category completes research
         // and it needs to be reallocated to 0.
+        // PMG - Is the individual tech locked or the entire category? Is it spending which is locked?
         // completed cats are considered "locked" so we want to ignore this locked
         // check when reallocating a completed category
         if (!ignoreLock && changedCat.locked())
@@ -869,7 +870,11 @@ public final class TechTree implements Base, Serializable {
         return newFactoryCost(controls);
     }
     public float newFactoryCost(int controls) {
-        return bestFactoryCost() * controls / 2;
+        // ignoreFactoryRefit = always use RC2 has basis for factory cost
+        if (empire.ignoresFactoryRefit())
+            return bestFactoryCost() * TechRoboticControls.BASE_ROBOT_CONTROLS / 2;
+        else
+            return bestFactoryCost() * controls / 2;
     }
     public int topRobotControls() { // BR: renamed from baseRobotControls... was misleading
         return topRoboticControlsTech == null ? TechRoboticControls.BASE_ROBOT_CONTROLS : topRoboticControlsTech().mark;

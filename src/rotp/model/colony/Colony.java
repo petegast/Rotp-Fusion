@@ -62,6 +62,7 @@ public final class Colony implements Base, IMappedObject, Serializable {
     }
 
     // if these values are changed, the spendingSeq array needs to be changed
+    /** Number of spending catagories */
     public static final int NUM_CATS = 5;
     public static final int SHIP = 0;
     public static final int DEFENSE = 1;
@@ -69,6 +70,7 @@ public final class Colony implements Base, IMappedObject, Serializable {
     public static final int ECOLOGY = 3;
     public static final int RESEARCH = 4;
 
+    /** Number of ways that a spending catagory could be dirty, in need of update */
     public static final int DIRTY_TYPES_NUM		= 4;
     public static final int UNLOCKED_DIRTY		= 0;
     public static final int LOCKED_DIRTY		= 1;
@@ -148,6 +150,7 @@ public final class Colony implements Base, IMappedObject, Serializable {
     private transient boolean recalcSpendingForNewTaxRate;
     public  transient boolean reallocationRequired = false;
 
+    /** PMG - What does Build Spare Percent mean? */
 	public int     govShipBuildSparePct()		{ return govShipBuildSparePct; }
 	public void    govShipBuildSparePct(int i)	{ govShipBuildSparePct = i; }
 	public void    resetShipBuildSparePct()		{ govShipBuildSparePct = 100 - govOptions().defaultShipTakePct(); }
@@ -209,6 +212,7 @@ public final class Colony implements Base, IMappedObject, Serializable {
     public void becomeQuarantined()            { quarantined = true; }
     public void clearQuarantine()              { quarantined = false; }
     public int fortressNum()                   { return fortressNum; }
+    /** Allocation of ticks to spending catagory i */
     public int allocation(int i)               { return allocation[i]; }
     public void allocation(int i, int val)     { allocation[i] = val; }
     public void addAllocation(int i, int val)  { allocation[i]+= val; }
@@ -330,6 +334,7 @@ public final class Colony implements Base, IMappedObject, Serializable {
     public boolean hasStargate(Empire e) { return (empire == e) && hasStargate(); }
     public void removeStargate()         { shipyard().removeStargate(); }
 	public int starGateTimeToComplete()	 { return shipyard().starGateTimeToComplete(); }
+    // PMG - When is the total of the allocations less than MAX_TICKS?
     public int totalAmountAllocated()     {
         int amt = 0;
         for (ColonySpendingCategory cat : spending)
@@ -355,11 +360,11 @@ public final class Colony implements Base, IMappedObject, Serializable {
         float totalBC = research().totalSpending(); 
         // float productAdj = planet().productionAdj();
         if (empire.divertColonyExcessToResearch()) {
-        	int id = 1;
-            totalBC += shipyard().excessSpending()[id];
-            totalBC += defense().excessSpending()[id];
-            totalBC += industry().excessSpending()[id];
-            totalBC += ecology().excessSpending()[id];
+            int research_id = 1;
+            totalBC += shipyard().excessSpending()[research_id];
+            totalBC += defense().excessSpending()[research_id];
+            totalBC += industry().excessSpending()[research_id];
+            totalBC += ecology().excessSpending()[research_id];
             // totalBC += shipyard().excessSpending() / productAdj;
             // totalBC += defense().excessSpending() / productAdj;
             // totalBC += industry().excessSpending() / productAdj;
@@ -1517,6 +1522,7 @@ public final class Colony implements Base, IMappedObject, Serializable {
         if (dest.colony() != null) // BR: For abandoned colonies
         	dest.colony().governIfNeeded();
     }
+    /** How much damage do enemy ships do to transports of empId */
     private float fleetDamagePerRoundToArrivingTransports(int empId) {
         float defenderDmg = 0;
         List<ShipFleet> fleets = starSystem().orbitingFleets();
@@ -1538,6 +1544,7 @@ public final class Colony implements Base, IMappedObject, Serializable {
             return;
         }
         // Xilmi: when landing on our own planet we also can be shot down by orbiting enemies
+        // PMG: I bet this is broken when orbital control changes hands on this turn.
         float defenderDmg = fleetDamagePerRoundToArrivingTransports(t.empId());
         int passed = 0;
         int lost = 0;

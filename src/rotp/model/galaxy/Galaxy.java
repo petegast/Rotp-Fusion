@@ -571,20 +571,6 @@ public final class Galaxy implements Base, Serializable {
         session().processNotifications();
     }
     public void moveShipsInTransit() {
-        // move transports
-        List<Transport> arrivingTransports = new ArrayList<>();
-        List<Transport> incoming = new ArrayList<>(transports);
-        Collections.sort(incoming, Ship.ARRIVAL_TIME);
-        for (Transport sh: incoming) {
-	       	if (sh != null) {
-	            if (sh.arrivalTimeAdjusted() > currentTime)
-	                break;
-	            arrivingTransports.add(sh);
-	            sh.arrive();
-	       	}
-        }
-        transports.removeAll(arrivingTransports);
-        
         //move fleets
         List<ShipFleet> incomingFleets = ships.inTransitFleets();
         Collections.sort(incomingFleets, Ship.ARRIVAL_TIME);
@@ -595,6 +581,21 @@ public final class Galaxy implements Base, Serializable {
 	            ships.arriveFleet(sh);
         	}
         }
+    }
+    public void moveTransportsInTransit() {
+        // move transports
+        List<Transport> arrivingTransports = new ArrayList<>();
+        List<Transport> incoming = new ArrayList<>(transports);
+        Collections.sort(incoming, Ship.ARRIVAL_TIME);
+        for (Transport sh: incoming) {
+            if (sh != null) {
+                if (sh.arrivalTimeAdjusted() > currentTime)
+                    break;
+                arrivingTransports.add(sh);
+                sh.arrive();
+            }
+        }
+        transports.removeAll(arrivingTransports);
     }
     public void clearSpaceMonsters()			{ spaceMonsters = null; }
     public List<SpaceMonster> spaceMonsters()	{

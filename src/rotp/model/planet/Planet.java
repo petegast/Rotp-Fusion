@@ -26,6 +26,8 @@ import java.io.Serializable;
 import java.util.HashMap;
 import java.util.List;
 
+import org.apache.commons.lang3.ObjectUtils.Null;
+
 import rotp.model.colony.Colony;
 import rotp.model.colony.GovWorksheet;
 import rotp.model.empires.Empire;
@@ -342,7 +344,7 @@ public class Planet implements Base, IMappedObject, Serializable, ISystemsOption
     }
     public int alienFactories(int empId)  { return alienFactories[empId]; }
     public void addAlienFactories(int empId, int factories) {
-        alienFactories[empId] += factories;
+        alienFactories[empId] = max(alienFactories[empId] + factories, 0);
     }
     public void removeAlienFactories(int empId) { alienFactories[empId] = 0; }
     public int numAlienFactories() {
@@ -491,7 +493,9 @@ public class Planet implements Base, IMappedObject, Serializable, ISystemsOption
     		return;
     	}
     }
+    /* 25% increase */
     private float fertileIncrease(float size) { return (float)Math.ceil(size/20.0f) * 5; }
+    /* PMG - The tech description says 50% increase. It is ambiguous whether this is 50% from fertile. */
     private float gaiaIncrease(float size)    { return (float)Math.ceil((size-10)/20.0f) * 5; }
     private int   atmosphereIncrease()        { return (int) (20*session().populationBonus()); }
     public void enrichSoil() {
@@ -536,12 +540,16 @@ public class Planet implements Base, IMappedObject, Serializable, ISystemsOption
     public boolean canTerraformAtmosphere(Empire civ) {
         return (isEnvironmentHostile() && civ.tech().canTerraformHostile());
     }
-    public Colony becomeColonized(Empire c) {
+    public Colony becomeColonized(Empire newEmpire) {
         if (founderId == Empire.NULL_ID)
-            founderId = c.id;
-        colony = new Colony(c, this);
-        colony.industry().factories(alienFactories(c.id));
-        removeAlienFactories(c.id);
+            founderId = newEmpire.id;
+        Empire previousEmpire = this.empire();
+        colony = new Colony(newEmpire, this);
+        // Transfer the alienFactories for this Empire from alienFactories[] to factories.
+        if (null != previousEmpire)
+            alienFactories[previousEmpire.id] = (int) Math.floor(colony.industry().factories());
+        colony.industry().factories(alienFactories(newEmpire.id));
+        removeAlienFactories(newEmpire.id);
         return colony;
     }
     public boolean isColonized() { return (colony != null); }
@@ -554,6 +562,7 @@ public class Planet implements Base, IMappedObject, Serializable, ISystemsOption
             default: return 1;
         }
     }
+    /** Planetary adjustment to shipyard, defense, and industry production. */
     public float productionAdj() {
         switch (resources) {
             case ULTRA_POOR: return .33f;
@@ -564,6 +573,7 @@ public class Planet implements Base, IMappedObject, Serializable, ISystemsOption
             default:         return 1;
         }
     }
+    /** Planetary adjustment to population growth speed. */
     public float growthAdj() {
         switch (environment) {
             case ENVIRONMENT_HOSTILE: return .5f;
@@ -612,14 +622,16 @@ public class Planet implements Base, IMappedObject, Serializable, ISystemsOption
     public float normalPopGrowth(float currentPopulation) { return normalPopGrowth(currentPopulation, empire()); }
     public float normalPopGrowth(float currentPopulation, Empire civ) {
         float maxNewPopulation = currentSize() - currentPopulation;
-        float baseGrowthRate = max(0, (1 - (currentPopulation / currentSize())) / 10);
+        // the growth rate slows down as population gets close to size. Add 10 to ensure growth doesn't go to zero.
+        float baseGrowthRate = max(0, (1 - (currentPopulation / (currentSize() + 10))) / 10);
         switch (options().selectedPopGrowthFactor()) {
             case "Reduced":
                 baseGrowthRate = baseGrowthRate / 2;
         }
         if (civ != null) {
             baseGrowthRate *= civ.growthRateMod();
-            if (!civ.ignoresPlanetEnvironment())
+            // PMG - Silicoids should benefit from Fertile and Gaia environments
+            if (!civ.ignoresPlanetEnvironment() || growthAdj() > ENVIRONMENT_NORMAL)
                 baseGrowthRate *= growthAdj();
         }
 

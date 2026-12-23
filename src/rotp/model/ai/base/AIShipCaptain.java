@@ -424,12 +424,12 @@ public class AIShipCaptain implements Base, ShipCaptain {
         }
 
 //        log("friends:"+friends.size()+"   foes:"+foes.size());
+        // Find the stack that will suffer the most value of ships destroyed.
         for (CombatStack st1 : friends) {
             float maxKillValue = -1;
             for (CombatStack st2: foes) {
-                float killPct = min(1.0f,st1.estimatedKillPct(st2, false)); // modnar: killPct should have max of 1.00 instead of 100?
-                float killValue = killPct*st2.num*st2.designCost();
-//                log(st1.name()+"="+killPct+"    "+st2.name());
+                float kills = min(st2.num, max(0, st1.estimatedKills(st2, false)));
+                float killValue = kills * st2.designCost();
                 if (killValue > maxKillValue)
                     maxKillValue = killValue;
             }

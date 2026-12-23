@@ -973,8 +973,8 @@ public class AIShipCaptain implements Base, ShipCaptain {
         // ail: Whether I want a war or not depends on whether the other faction is an enemy, not on relation!
         if ((colView != null) && !colView.isMember(empire.enemies()))
             return true;
-
-        // don't retreat if all enemies can only target planets
+        
+        // don't retreat if all enemies can only target planets // PMG - AI shouldn't have perfect knowledge.
         boolean canBeTargeted = false;
         boolean canTarget = false;
         for (CombatStack st: activeStacks) {
@@ -996,7 +996,33 @@ public class AIShipCaptain implements Base, ShipCaptain {
 
         return false;
     }
+
     public boolean facingOverwhelmingForce(CombatStack stack, boolean skipColonyBombCheck) {
+        // build list of allies & enemies
+        List<CombatStack> friends = new ArrayList<>();
+        List<CombatStack> foes = new ArrayList<>();
+        float totalTonageFriends = 0;
+        float totalTonageFoes = 0;
+        for (CombatStack st : combat().activeStacks()) {
+            if (st.isMonster())
+                foes.add(st);
+            else {
+                if (stack.empire().alliedWith(id(st.empire())))
+                {
+                    totalTonageFriends += st.totalHits();
+                    friends.add(st);
+                }
+                else if (stack.empire().aggressiveWith(st.empire(), combat().system()))
+                    totalTonageFoes += st.totalHits();
+                    foes.add(st);
+            }
+        }
+        // The AI may misestimate its strength depending on game options like options().aiAttackConfidence().
+        totalTonageFriends *= getApplicableConfidence(stack);
+        float overwhelmFactor = 3.0f;
+        return totalTonageFoes > totalTonageFriends * overwhelmFactor;
+    }
+    public boolean facingOverwhelmingForceOmnicent(CombatStack stack, boolean skipColonyBombCheck) {
         // build list of allies & enemies
         allies().clear(); enemies().clear();
         for (CombatStack st : mgr.activeStacks()) {
@@ -1459,32 +1485,38 @@ public class AIShipCaptain implements Base, ShipCaptain {
         return min(1.0f, killPct);
     }
 
+    /** The confidence for auto combat and AI combat estimation. */
     public float getApplicableConfidence(CombatStack stack)
     {
         CombatStackColony col = mgr.results().colonyStack;
-        float baseConfidence = 1.0f;
+        float confidence = 1.0f;
         if(stack.empire().isPlayer())
         {
+            // If isPlayer, then use the confidence settings for the Player AutoCombat.
             if(col != null && col.empire() == empire)
             {
-                baseConfidence *= stack.playerDefenseConfidence();
+                // Confidence when defending a colony
+                confidence = stack.playerDefenseConfidence();
             }
             else
             {
-                baseConfidence *= stack.playerAttackConfidence();
+                // Confidence for battles at foreign or unaligned planets
+                confidence = stack.playerAttackConfidence();
             }
         }
         else
         {
             if(col != null && col.empire() == empire)
             {
-                baseConfidence *= stack.aiDefenseConfidence();
+                // Confidence when defending a colony
+                confidence = stack.aiDefenseConfidence();
             }
             else
             {
-                baseConfidence *= stack.aiAttackConfidence();
+                // Confidence for battles at foreign or unaligned planets
+                confidence = stack.aiAttackConfidence();
             }
         }
-        return baseConfidence;
+        return confidence;
     }
 }

@@ -3684,6 +3684,7 @@ public final class Empire extends Species implements NamedObject {
 //        total += t.weapon().currentResearch(totalRp);
 //        return total;
 //    }
+    /** Total up the spending on Research for the display. Does *not* count racial bonuses. */
     public float totalPlanetaryResearchSpending() {
         if (tech().researchCompleted())
             return 0;

@@ -87,6 +87,7 @@ public class ShipWeapon extends ShipComponent {
     public float max(ShipDesign d, int i) {
         return noWeapon() ? 0 : max(0, (float)Math.floor(d.availableSpaceForWeaponSlot(i) / space(d))) ;
     }
+    /** Estimate of the number of ships/bases in target that will get killed each round. */
     @Override
     public float estimatedKills(CombatStack source, CombatStack target, int num) {
         if (groundAttacksOnly() && !target.isColony())
@@ -108,10 +109,21 @@ public class ShipWeapon extends ShipComponent {
 		else
 			dmg = firepower(shieldLevel, diffLevel) * num;
 
+        // PMG - Account for hit chance from source to target.
+        float hitPct = 1.0f;
+        if (isBeamWeapon()) {
+            hitPct = (5 + source.attackLevel - target.beamDefense()) / 10;
+        }
+        if (isMissileWeapon()) {
+            hitPct = (5 + source.attackLevel - target.missileDefense()) / 10;
+        }
+        hitPct = max(.05f, min(1.0f, hitPct));
+		
         if (dmg == 0)
             return 0;
         //ail: The only thing that makes sense to return here is our total damage divided by the target's hitpoints
-        return dmg/target.maxStackHits();
+        // pmg: we return the expected number of ships/bases killed, usually a fraction.
+        return hitPct * dmg / target.maxStackHits();
     }
     @Override
     public float estimatedBombardDamage(CombatStack source, CombatStackColony target) {

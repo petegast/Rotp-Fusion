@@ -76,6 +76,7 @@ public class ShipComponent implements Base, Serializable {
     public float planetDamageMod()       { return 1; }
     public void reload()                 { }
     public void becomeDestroyed()        { }
+    // Fractional number of ships/bases in target that will be killed each round by source. */
     public float estimatedKills(CombatStack source, CombatStack target, int num) {  return 0; }
 
     public void fireUpon(CombatStack source, CombatStack target, int count, ShipCombatManager mgr)      { 	}

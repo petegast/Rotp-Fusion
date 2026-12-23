@@ -26,7 +26,9 @@ import rotp.model.tech.TechTree;
 
 public class ColonyEcology extends ColonySpendingCategory {
     private static final long serialVersionUID = 1L;
-    private static final int SOIL_UPGRADE_BC = 150;
+    // PMG - This is a hack until I can rebalance soil upgrade.
+    private static final int SOIL_UPGRADE_BC = 75;
+    // private static final int SOIL_UPGRADE_BC = 150;
     private float hostileBC = 0;
     private float soilEnrichBC = 0;
     private float wasteCleaned = 0;
@@ -170,7 +172,7 @@ public class ColonyEcology extends ColonySpendingCategory {
         Colony c = colony();
         Planet p = c.planet();
         Empire emp = c.empire();
-        TechTree tr = emp.tech();
+        TechTree tree = emp.tech();
         newGrownPopulation = c.normalPopGrowth();
         wasteCleaned = 0;
 
@@ -181,7 +183,7 @@ public class ColonyEcology extends ColonySpendingCategory {
         // add new waste created from this turn & clean it up
         addWaste(c.newWaste());
         wasteCleaned = wasteWillClean(newBC);
-        newBC -= (wasteCleaned / tr.wasteElimination());
+        newBC -= (wasteCleaned / tree.wasteElimination());
 
         // try to convert hostile atmosphere
         atmosphereCompleted = false;
@@ -197,10 +199,11 @@ public class ColonyEcology extends ColonySpendingCategory {
             }
         }
 
+        // PMG - Here is a place to change SOIL enrichment to after terraforming.
         //if not Hostile & civ has SoilEnrichment that will improvement this environment,
         // then try to pay for soil enrichment...
         soilEnrichCompleted = false;
-        if (!p.isEnvironmentHostile() && tr.enrichSoil() && (tr.topSoilEnrichmentTech().environment > p.environment()))  {
+        if (!p.isEnvironmentHostile() && tree.enrichSoil() && (tree.topSoilEnrichmentTech().environment > p.environment()))  {
             float enrichCost = min(newBC,enrichSoilCost() - soilEnrichBC);
             enrichCost = max(enrichCost,0);
             soilEnrichBC += enrichCost;
@@ -209,7 +212,7 @@ public class ColonyEcology extends ColonySpendingCategory {
                 soilEnrichBC -= SOIL_UPGRADE_BC;
                 p.enrichSoil();
             }
-            soilEnrichCompleted = p.environment() >= tr.topSoilEnrichmentTech().environment;
+            soilEnrichCompleted = p.environment() >= tree.topSoilEnrichmentTech().environment;
         }
 
         // try to terraform planet to maxSize
@@ -219,7 +222,7 @@ public class ColonyEcology extends ColonySpendingCategory {
         terraformCompleted = false;
         if ((newBC > 0) && (terraformCost > 0)) {
             terraformCost = min(newBC, terraformCost);
-            newBiosphereIncrease = terraformCost / tr.topTerraformingTech().costPerMillion;
+            newBiosphereIncrease = terraformCost / tree.topTerraformingTech().costPerMillion;
             newBC -= terraformCost;
             p.terraformBiosphere(newBiosphereIncrease);
             terraformCompleted = (newBiosphereIncrease > 0) && (p.currentSize() >= c.maxSize());
@@ -229,12 +232,19 @@ public class ColonyEcology extends ColonySpendingCategory {
         populationGrowthCompleted = false;
         newPurchasedPopulation = 0;
         if (newBC > 0) {
-            newPurchasedPopulation = newBC / tr.populationCost();
+            newPurchasedPopulation = newBC / tree.populationCost();
+            switch (options().selectedPopGrowthFactor()) {
+                // This makes purchasing pop harder on hostile worlds and easier on Fertile / Gaia.
+                case "Environmental":
+                    newPurchasedPopulation *= p.growthAdj();
+            }
             newPurchasedPopulation = min(newPurchasedPopulation,(p.currentSize() - c.population() + c.inTransport() - newGrownPopulation));
             newPurchasedPopulation = max(newPurchasedPopulation,0);
-            newBC -= (newPurchasedPopulation* tr.populationCost());
+            newBC -= (newPurchasedPopulation* tree.populationCost());
         }
 
+        // Put the remaining newBC into the unallocated bucket, which will get sent back to the empire reserve.
+        // We need adjust for the planetary productionAdj because ????. I don't know. We already adjusted
         // for poor planets, we want to assume that as much
         // of the remaining BC left (ecoProd) is from reserve
         // this minimizes loss when sending back to the reserve
@@ -465,12 +475,19 @@ public class ColonyEcology extends ColonySpendingCategory {
         float newPopPurchaseable = getNewPopPurchasableShortTerm();
         if (newPopPurchaseable > 0) {
             float growthCost = newPopPurchaseable * tr.populationCost();
+            switch (options().selectedPopGrowthFactor()) {
+                // This makes purchasing pop harder on hostile worlds and easier on Fertile / Gaia.
+                case "Environmental":
+                    growthCost /= p.growthAdj();
+            }
+
             if (totalBC < growthCost)
                 return new float[] {0, 0};
             totalBC -= growthCost;
         } 
 
         float reserveBC  = max(0,totalBC);
+        // Eco BC always goes to research so both arguements are the same.
         return new float[] {reserveBC, reserveBC};
     }
 

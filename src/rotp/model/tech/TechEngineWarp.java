@@ -23,15 +23,16 @@ import rotp.ui.main.overlay.MapOverlayAdvice;
 
 public final class TechEngineWarp extends Tech {
 	public static final String KEY = "EngineWarp";
+    /** the warp speed for ships using this technology before rules modifications. */
     private int baseWarp;
     //public String shName;
 
-    TechEngineWarp(String typeId, int lv, int seq, boolean b, TechCategory c) {
+    TechEngineWarp(String typeId, int lv, int seq, boolean isFree, TechCategory c) {
         id(typeId, seq);
         typeSeq = seq;
         level = lv;
         cat = c;
-        free = b;
+        free = isFree;
         init();
     }
 	@Override public String detail()		{

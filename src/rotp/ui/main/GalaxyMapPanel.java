@@ -713,9 +713,11 @@ public class GalaxyMapPanel extends BasePanel implements IMapOptions, ActionList
         }
     }
     private void drawExtendedRangeDisplay(Graphics2D g) {
+        // The empire for this display, always the player.
         Empire emp = parent.empireBoundaries();
         float shipRange  = emp.shipRange();
         float scoutRange = emp.scoutRange();
+        // PMG - If I add extra scout ranges, I will need to modify this code.
         if (shipRange > galaxy().width())
             return;
 

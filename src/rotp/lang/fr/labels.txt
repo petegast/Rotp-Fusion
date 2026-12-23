@@ -3040,6 +3040,8 @@ SETTINGS_MOD_POP_GROWTH_NORMAL       | Normale
 SETTINGS_MOD_POP_GROWTH_NORMAL_DESC  | Croissance normale
 SETTINGS_MOD_POP_GROWTH_REDUCED      | Réduite
 SETTINGS_MOD_POP_GROWTH_REDUCED_DESC | Croissance démographique à 50 %, coût d’achat doublé, achat colons plafonné à une valeur égale à la taille maximale de la colonie
+SETTINGS_MOD_POP_GROWTH_ENVIRONMENTAL | Environnement
+SETTINGS_MOD_POP_GROWTH_ENVIRONMENTAL_DESC | Le coût d'achat de la population est proportionnel à la croissance de la population planétaire. Les mondes hostiles obtiennent la moitié de la population achetée, les mondes fertiles 1 1/2 et Gaïa 2x
 
 HEADERS_RETREAT_RULES					| ~~~ RÈGLES DE RETRAITE ~~~
 HEADERS_RETREAT_RULES_DESC				| Paramètres des flottes en retraite sur la carte de la galaxie.

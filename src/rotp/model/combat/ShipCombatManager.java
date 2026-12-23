@@ -259,7 +259,7 @@ public final class ShipCombatManager implements Base {
                 emp2.scanFleet(fl1);
             else
                 emp2.encounterFleet(fl1);
-            if (emp1.pactWith(sysEmpId))
+            if (emp1.pactWith(sysEmpId)) // Can we skip this when emp1 == sysEmpId? Do we need to view our own systems?
                 emp1.sv.view(sys.id).setEmpire();
         }
 
@@ -833,7 +833,7 @@ public final class ShipCombatManager implements Base {
     }
     private void retreatEmpire(Empire e) {
         List<CombatStack> retreatingStacks = new ArrayList<>();
-
+        // PMG - TEMP - losing, auto-retreating ship is not in activeStacks. That's wrong.
         List<CombatStack> activeStacks = new ArrayList<>(results.activeStacks());
         for (CombatStack st : activeStacks) {
             if ((st.empire() == e) && st.isShip()) {

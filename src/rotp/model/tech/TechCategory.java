@@ -36,14 +36,17 @@ import rotp.util.Rand;
 
 public final class TechCategory implements Base, Serializable {
     private static final long serialVersionUID = 1L;
+    // PMG - Why do we have three enums for the tech categories?
     public static final int COMPUTER = 0;
     public static final int CONSTRUCTION = 1;
     public static final int FORCE_FIELD = 2;
     public static final int PLANETOLOGY = 3;
     public static final int PROPULSION = 4;
     public static final int WEAPON = 5;
+    public static int ATTEMPTS = 0;
 
     private static float RESEARCH_INTEREST = 0.25f;
+    
     public static final int MAX_ALLOCATION_TICKS = 60;
     private static final int MAX_QUINTILES = 20;
     private static String[] researchKeys = { "TECH_RESEARCH_COMPUTER", "TECH_RESEARCH_CONSTRUCTION",
@@ -98,6 +101,7 @@ public final class TechCategory implements Base, Serializable {
     public String key()                    { return categoryKeys[index]; }
     public boolean isWeaponTechCategory()  { return (this == tree.weapon()); }
     private float racialMod()              { return tree == null? 1.0f : tree.empire().techMod(index); }
+    /** The percent chance of having any given tech on the list of possible techs to research */
     float discoveryPct()                   { return discoveryPct; }
 
     public TechCategory() { }
@@ -183,6 +187,7 @@ public final class TechCategory implements Base, Serializable {
                 // unlock current category
                 researchCompleted = false;
                 locked = false;
+                // PMG - Why set the allocation of other categories with completed research to zero? I think this *intends* to set the current tech to zero.
                 // set all other completed categories to 0
                 for (int i = 0; i < TechTree.NUM_CATEGORIES; i++) {
                     if (tree.category(i).researchCompleted) {
@@ -230,7 +235,7 @@ public final class TechCategory implements Base, Serializable {
         // add the level diff, don't select tech levels > 50 (future techs)
         int maxLevel = min(50, highestLevel + levelDiff);
 
-        // from ALL techs unknown and <= level, pick one at random
+        // from ALL techs unknown, greater than minLevel and <= maxLevel, pick one at random
         List<Tech> techList = new ArrayList<>();
         for (String id: allTechs()) {
             Tech t = tech(id);
@@ -244,6 +249,7 @@ public final class TechCategory implements Base, Serializable {
         return random(techList, seed);
     }
 
+    /** Possible techs are what remains of the normal research tree */
     public List<String> possibleTechs()  { return possibleTechs; }
     public List<String> allTechs()       { return TechLibrary.baseCategory[index].possibleTechs(); }
 	public List<String> allowedTechs()	{
@@ -342,8 +348,8 @@ public final class TechCategory implements Base, Serializable {
 		for (int i=0;i<MAX_QUINTILES;i++) 
 			techsByQuintile[i] = new StringList();      
 
-        for (int i=0;i<baseCat.possibleTechs.size();i++) {
-            String id = baseCat.possibleTechs.get(i);
+        for (int techId=0;techId<baseCat.possibleTechs.size();techId++) {
+            String id = baseCat.possibleTechs.get(techId);
             Tech t = tech(id);
             if (!t.restricted && emp.canResearch(t) && !t.free
                 && isAllowed(id, emp.isPlayer())) { // BR: never add in some Technologies
@@ -568,19 +574,13 @@ public final class TechCategory implements Base, Serializable {
     List<String> techIdsAvailableForResearch(boolean lookAhead) {
         int q = maxResearchableQuintile();
         List<String> r = new ArrayList<>();
-        String first = null;
 
         for (String id: possibleTechs()) {
             Tech t = tech(id);
-            if (bonusTechs.contains(id)
-            || ((t.quintile() <= q) && possibleTechs.contains(id))) {
+            if (bonusTechs.contains(id) || (t.quintile() <= q)) {
                 r.add(id);
-                if (first == null)
-                    first = id;
             }
         }
-        if ((r.isEmpty()) && (first != null))
-            r.add(first);
 
         return r;
     }
@@ -591,7 +591,7 @@ public final class TechCategory implements Base, Serializable {
         int q = maxResearchableQuintile();
         List<Tech> r = new ArrayList<>();
         Tech first = null;
-
+        // PMG - Add in Bonus Techs and filter out tech with too high quintile.
         for (String id: possibleTechs()) {
             Tech t = tech(id);
             if (bonusTechs.contains(id)
@@ -663,7 +663,7 @@ public final class TechCategory implements Base, Serializable {
 
         researchStarted = false;
        // currentTech == null should only happen at game start
-        // and when all category techs have been research
+        // and when all category techs have been researched
         // knowntechs contains currentTech is an error condition
         // that needs to be recovered from
         if (((currentTech == null) && (totalBC > 0)) 

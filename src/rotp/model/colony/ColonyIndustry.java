@@ -27,8 +27,11 @@ public class ColonyIndustry extends ColonySpendingCategory {
     private static final long serialVersionUID = 1L;
     private float factories = 0;
     private float previousFactories = 0;
+    /** The level of upgraded controls for the factories on this planet. May be less than topRobotControl. */
     private int robotControls = 2; // currently implemented may be <> topRobotControl
+    /** The BC that carryover from previous turns. */
     private float industryReserveBC = 0;
+    /** The BC allocated to industry that we don't manage to spend, so we send it to empire reserve. */
     private float unallocatedBC = 0;
     private float newFactories = 0;
 
@@ -104,7 +107,7 @@ public class ColonyIndustry extends ColonySpendingCategory {
         robotControls = min(robotControls, tech().topRobotControls());
         
         previousFactories = factories;
-        // prod gets planetary bonus, but not reserve
+        // prod gets planetary bonus, but not reserve // PMG - Why not?
         float prodBC = pct()* totalProd * planet().productionAdj();
         float rsvBC = pct() * totalReserve;
         float newBC = prodBC+rsvBC+industryReserveBC;
@@ -114,28 +117,15 @@ public class ColonyIndustry extends ColonySpendingCategory {
         while ((newBC > 0) && (robotControls <= tech().topRobotControls())) {
             // how many total factories can we have at current controls?
             float buildableFactories = maxBuildableFactories(robotControls);        
-            // if we already have that many factories, then upgrade robotic controls if possible 
-            if (buildableFactories <= (factories+newFactories)) {
-                if (robotControls == tech().topRobotControls())
-                    break; // no more robotic control upgrades, so quit
-                if (newBC > 0) {
-                    float upgradeCost = 0;
-                    float factoriesToRefit = buildableFactories;
-                    if (!empire().ignoresFactoryRefit())
-                        upgradeCost = factoriesToRefit * tech().bestFactoryCost() / 2;
-                    // not enough to upgrade? save off BC for next turn and exit
-                    if (upgradeCost > newBC) {
-                        industryReserveBC = newBC;
-                        return;
-                    }
-                    else {
-                        // pay to upgrade all factories to new RC at once
-                        newBC -= upgradeCost;
-                        robotControls++;
-                        buildableFactories = maxBuildableFactories(robotControls);
-                    }
-                }
-            }          
+
+            // Build new factories.
+            // Each factory costs an increasing amount based on the level of robotic controls it requires, so
+            // build as many as possible at the current factory level, then upgrde the lot to next level and build at that level.
+
+            // for example, a size 50 planet with tech.bestFactorycost of 6 and maxRobotControls 4 will build 100 factories for 600 BC, then pay 300 to upgrade
+            // them to robotControls 3, then build 50 factories for 9 each (450 BC) then pay 450 to upgrade them all to robot comtrols 4,
+            // and then finally pay 600 BC to build 50 more factories. Total cost 600+300+450+450+600=2400 for 200 factories.
+
             // first, try to convert existing alien factories to our max build limit
             if ((newFactories+factories) < buildableFactories) {
                 while (convertableAlienFactories() > 0 && (newBC > factoryConversionCost()) && (newFactories + factories < buildableFactories)) {
@@ -152,10 +142,38 @@ public class ColonyIndustry extends ColonySpendingCategory {
                 newFactories += (bcSpent/costPerFactory);
                 newBC -= bcSpent;
             }
+            // Do we need to increase the tech level of our factories?
+            // if we already have that many factories, then upgrade robotic controls if possible 
+            if (buildableFactories <= (factories+newFactories)) {
+                if (robotControls == tech().topRobotControls())
+                    break; // no more robotic control upgrades, so quit
+                if (newBC > 0) {
+                    float upgradeCost = 0;
+                    float factoriesToRefit = buildableFactories; // Note: this is <= factories + newFactories.
+                    if (!empire().ignoresFactoryRefit())
+                        upgradeCost = factoriesToRefit * tech().bestFactoryCost() / 2;
+                    // PMG - If there are alien factories, assume they were already upgraded.
+                    if (convertableAlienFactories() > 0)
+                        upgradeCost = 0;
+                    // not enough to upgrade? save off BC for next turn and exit
+                    if (upgradeCost > newBC) {
+                        industryReserveBC = newBC;
+                        return;
+                    }
+                    else {
+                        // pay to upgrade all factories to new RC at once
+                        newBC -= upgradeCost;
+                        robotControls++;
+                        buildableFactories = maxBuildableFactories(robotControls);
+                    }
+                }
+            }
         }
 
         // send remaining BC to empire reserve
         unallocatedBC = newBC;
+
+        // Later on, in commitTurn, we will add newFactories to factories.
     }
     @Override
     public void assessTurn() {
@@ -177,6 +195,8 @@ public class ColonyIndustry extends ColonySpendingCategory {
     }
     public void commitTurn() {
         factories += newFactories;
+        // PMG - Why don't we deal with both research and empire reserve in the same block of code?
+        // PMG - Do we send unallocatedBC to research successfully? Where? In Colony.totalPlanetaryResearchSpending
         if (!empire().divertColonyExcessToResearch())
            empire().addReserve(unallocatedBC);
         unallocatedBC = 0;
@@ -189,7 +209,7 @@ public class ColonyIndustry extends ColonySpendingCategory {
         float prodBC = rawProdBC * planet().productionAdj();
         float rsvBC = pct() * colony().maxReserveIncome();
         float totalBC = prodBC + rsvBC;
-        float researchFactor = (rawProdBC+rsvBC) / totalBC;
+        float researchFactor = (rawProdBC + rsvBC) / totalBC;
         totalBC += industryReserveBC;
 
         // deduct cost to convert alien factories
@@ -545,6 +565,7 @@ public class ColonyIndustry extends ColonySpendingCategory {
  
         int previouslyConvertedFactories = 0;
         
+        // PMG - This tries to build non-upgraded factories before building more expensive ones. It doesn't.
         while ((newBC > 0) && (colonyControls <= tech().topRobotControls())) {
             // how many total factories can we have at current controls?
             float buildableFactories = maxBuildableFactories(colonyControls);

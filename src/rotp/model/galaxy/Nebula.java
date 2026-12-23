@@ -363,6 +363,11 @@ public class Nebula extends MapSprite implements IMappedObject, Serializable {
         else {
             g2.drawImage(image(), mShape.x, mShape.y, mShape.x+mShape.width, mShape.y+mShape.height,
 					0, 0, image().getWidth(), image().getHeight(), map);
+            boolean showLimits = false;
+            if (showLimits) {
+                Shape toDraw2 = new Rectangle.Float(mShape.x, mShape.y, mShape.width, mShape.height);
+                g2.draw(toDraw2);
+            }
         }
         if (map.hideSystemNames())
             return;

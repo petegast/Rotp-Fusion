@@ -67,6 +67,7 @@ public final class TransferReserveUI extends BasePanel implements MouseListener,
     private final Polygon rightArrow = new Polygon();
 
     int boxAreaL, boxAreaW;
+    /** The number of ticks assigned to ?something?*/
     int amt = 0;
 
     // polygon coordinates for left & right increment buttons
@@ -266,7 +267,9 @@ public final class TransferReserveUI extends BasePanel implements MouseListener,
         Empire pl = player();
         float neededRsv = pl.sv.colony(sys.id).maxReserveNeeded();
         float totalRsv = pl.sv.empire(sys.id).totalReserve();
-        int ticks = (int) Math.ceil(MAX_TICKS*neededRsv/totalRsv);
+        // PMG - If we use ceil, then some reserve BC will be lost. Instead select the highest number of ticks that
+        // can be allocated to this system without going over the limit.
+        int ticks = (int) Math.floor(MAX_TICKS*neededRsv/totalRsv);
         setAmt(ticks);
     }
     private void setHoverSprite(int x, int y) {

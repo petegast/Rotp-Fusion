@@ -3040,6 +3040,8 @@ SETTINGS_MOD_POP_GROWTH_NORMAL       | Normal
 SETTINGS_MOD_POP_GROWTH_NORMAL_DESC  | Pop Growth same as vanilla
 SETTINGS_MOD_POP_GROWTH_REDUCED      | Reduced
 SETTINGS_MOD_POP_GROWTH_REDUCED_DESC | Pop Growth 1/2, Pop purchase cost 2x, Pop purchase capped at a value equal to the max size of the colony
+SETTINGS_MOD_POP_GROWTH_ENVIRONMENTAL | Environmental
+SETTINGS_MOD_POP_GROWTH_ENVIRONMENTAL_DESC | Pop purchase cost is proportional to planetary population growth, Hostile worlds get 1/2 the population purchased, Fertile 1 1/2, and Gaia 2x
 
 HEADERS_RETREAT_RULES					| ~~~ RETREAT RULES ~~~
 HEADERS_RETREAT_RULES_DESC				| Galaxy map retreating fleets parameters.

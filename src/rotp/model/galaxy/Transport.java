@@ -268,8 +268,9 @@ public class Transport extends FleetBase {
     }
     void land() {
         //there's a chance that our empire was destroyed between the arrival of our transport and it's landing
-        if(empire().extinct())
+        if(empire().extinct()) {
 			size(0);
+        }
 
         else if (!dest.isColonized()) {
             if (dest.abandoned() && !dest.unnamed() && empire.canColonize(dest))
@@ -288,8 +289,9 @@ public class Transport extends FleetBase {
                     TransportsCapturedAlert.create(empire, dest.empire(), dest, originalSize);
                 size(0);
             }
-            else
+            else {
                 dest.colony().resistTransport(this);
+            }
         }
         else if (dest.colony().inRebellion())
             dest.colony().resistTransportWithRebels(this);

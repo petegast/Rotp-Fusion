@@ -614,6 +614,7 @@ public final class GameSession implements Base, Serializable {
                     RotPUI.instance().selectMainPanel();
                 }
                 gal.refreshAllEmpireViews();
+                gal.moveTransportsInTransit(); // Move and arrival
                 gal.postNextTurn2(); // Ship and colonies interaction => Troop Invasion
 
 				if (!inProgress()) {

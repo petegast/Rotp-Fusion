@@ -129,10 +129,10 @@ public class Leader implements Base, Serializable {
             ratio /= 2;
         return ratio;
     }
-    public float retreatRatio(Empire c) {
+    public float retreatRatio(Empire civ) {
         float baseRatio = 1.5f;
 
-        if (empire.alliedWith(id(c))) {
+        if (empire.alliedWith(id(civ))) {
             if (isHonorable())
                 baseRatio *= 4;
             else if (!isRuthless())

@@ -31,7 +31,8 @@ public interface IInGameOptions extends IRandomEvents, IConvenienceOptions, ICom
 	ParamList popGrowthFactor				= new ParamList(MOD_UI, "POP_GROWTH", "Normal")
 			.showFullGuide(true)
 			.put("Normal",		MOD_UI + "POP_GROWTH_NORMAL")
-			.put("Reduced",		MOD_UI + "POP_GROWTH_REDUCED");
+			.put("Reduced",		MOD_UI + "POP_GROWTH_REDUCED")
+			.put("Environmental",		MOD_UI + "POP_GROWTH_ENVIRONMENTAL");
 	default String selectedPopGrowthFactor()	{ return popGrowthFactor.get(); }
 
 	ParamList targetBombard					= new ParamList(MOD_UI, "TARGET_BOMBARD", "None")

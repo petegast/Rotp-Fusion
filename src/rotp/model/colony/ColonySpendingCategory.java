@@ -70,6 +70,7 @@ public abstract class ColonySpendingCategory implements Base, Serializable {
     public float totalBC()              { return pct() * colony().totalIncome(); }
     public float totalBCForEmpire()     { return totalBC(); }
     public int allocation()             { return colony.allocation(categoryType()); }
+    /** Percentage of planetary spending allocated to this catagory. Always a multiple of 0.02 (one tick). */
     public float pct()                  { return (float)allocation()/ MAX_TICKS; }
     public float totalAvailableBCthisCategory(float totalProd, float totalReserve) {
         float prodBC = pct() * totalProd;
@@ -91,6 +92,7 @@ public abstract class ColonySpendingCategory implements Base, Serializable {
     public Empire empire()            { return colony().empire(); }
     public TechTree tech()            { return empire().tech(); }
     public String name()              { return ""; }
+    /** ?The percent of colony spending that has been ordered and locked? */
     public float orderedValue()       { return colony.locked(categoryType()) ? pct() : 0; }
     public void removeSpendingOrders() { }
     public boolean canLowerMaintenance() { return false; }
