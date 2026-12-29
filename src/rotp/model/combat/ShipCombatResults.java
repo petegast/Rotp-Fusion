@@ -36,6 +36,10 @@ public final class ShipCombatResults implements Base {
     private StarSystem system;
     public CombatStackColony colonyStack;
     private Empire attacker, defender;
+    // True when neither fleet defends a colony here (uncolonized system or a
+    // third party's colony). Attacker and defender are then picked at random
+    // (see constructor) and say nothing about who started the fight.
+    private boolean neutralSystem;
 	private final SpaceMonster monster;
 	private final List<Empire> empires = new ArrayList<>();
 	private final List<CombatStack> activeStacks = new ArrayList<>();
@@ -51,6 +55,7 @@ public final class ShipCombatResults implements Base {
     public StarSystem system()        { return system; }
     public Empire defender()          { return defender; }
     public Empire attacker()          { return attacker; }
+    public boolean neutralSystem()    { return neutralSystem; }
     public SpaceMonster monster()     { return monster; }
     public List<Empire> empires()     { return empires; }
     public int basesDestroyed()       { return basesDestroyed; }
@@ -140,7 +145,7 @@ public final class ShipCombatResults implements Base {
         attacker = emp1;
         defender = emp2;
 
-        boolean neutralSystem = !system.isColonized();
+        neutralSystem = !system.isColonized();
 
         // if system is colonized and one of the fleet is allied to it,
         // set it up as a defender
@@ -269,7 +274,13 @@ public final class ShipCombatResults implements Base {
                 monster.plunder();
             return;
         }
-        // if a neutral system, then a skirmish for all
+        // if a neutral system, then a skirmish for all. In a neutral system the
+        // attacker/defender roles are random, so no side is blamed for attacking
+        // and no attacked-ally / attacked-enemy alerts are sent.
+        if (neutralSystem) {
+            SkirmishIncident.create(this);
+            return;
+        }
         if (defender == null)
             SkirmishIncident.create(this);
         // if genocide, incidents already created at extinction time

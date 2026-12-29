@@ -28,7 +28,8 @@ public class SkirmishIncident extends DiplomaticIncident {
     final int empYou;
     
     public static void create(ShipCombatResults r) {
-        if (r.defender() != null)
+        // In a neutral system the defender is picked at random: every combatant notices it.
+        if (r.defender() != null && !r.neutralSystem())
             r.defender().diplomatAI().noticeSkirmishIncident(r);
         else {
             for (Empire combatant: r.empires())
