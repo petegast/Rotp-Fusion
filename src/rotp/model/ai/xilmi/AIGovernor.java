@@ -83,7 +83,10 @@ public final class AIGovernor implements Base, Governor {
             session().addSystemToAllocate(sys, text("MAIN_ALLOCATE_BASES_COMPLETE", name, col.defense().maxBases()));
         if (col.industry().isCompletedThisTurn())
             session().addSystemToAllocate(sys, text("MAIN_ALLOCATE_MAX_FACTORIES", name, (int)col.industry().maxBuildableFactories()));
-        if (!cleanupOK)
+        // A governed colony's ECO lock is set by the governor itself, which
+        // re-balances the colony later this turn (Empire.makeNextTurnDecisions,
+        // after this check): only warn for a lock the player set.
+        if (!cleanupOK && !(col.isGovernor() && !col.isAutopilot()))
             session().addSystemToAllocate(sys, text("MAIN_ALLOCATE_ECO_LOCKED_WASTE", name));
         if (col.ecology().populationGrowthCompletedThisTurn())
             session().addSystemToAllocate(sys, text("MAIN_ALLOCATE_MAX_POPULATION", name, (int)col.maxSize()));
