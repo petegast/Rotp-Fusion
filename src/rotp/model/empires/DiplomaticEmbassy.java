@@ -391,6 +391,14 @@ public final class DiplomaticEmbassy implements Base, Serializable {
         if (!timerIsActive(TIMER_SPY_WARNING))
             view.spies().ignoreThreat();
 
+        // Older saves: the assassination event used to recall the victim's
+        // diplomat permanently, and an AI never reinstates its diplomat.
+        // Replace such a recall with the normal timed withdrawal.
+        // (Final war uses 10000 turns; a human's own recall is kept.)
+        if (diplomatGoneTimer > 10000 && !owner().isHumanEmpire()) {
+            diplomatGoneTimer = 0;
+            withdrawAmbassador();
+        }
         diplomatGoneTimer--;
         requestCount = 0;
         currentMaxRequests = min(currentMaxRequests+1, MAX_REQUESTS_TURN);
