@@ -28,7 +28,10 @@ public class AssassinationIncident extends DiplomaticIncident {
         AssassinationIncident inc = new AssassinationIncident(assassin, victim);
 
         EmpireView ev = victim.viewForEmpire(assassin);
-        ev.embassy().recallAmbassador(); // technically, he was recalled by the assassin..
+        // technically, he was recalled by the assassin..
+        // Timed withdrawal: a permanent recall can only be undone by a human,
+        // so an AI victim would never send a diplomat back.
+        ev.embassy().withdrawAmbassador();
         victim.diplomatAI().noticeIncident(inc, assassin);
         
         for (Empire vicEnemy: victim.warEnemies()) {
